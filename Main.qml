@@ -1,88 +1,176 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
 ApplicationWindow {
     id: window
-    width: 640
-    height: 480
-    minimumWidth: 200
-    minimumHeight: 250
+    width: 360
+    height: 540
+    minimumWidth: 300
+    minimumHeight: 450
     visible: true
     title: qsTr("Calculator")
 
-    property bool lightMode: Application.styleHints.colorScheme === Qt.Light
-    property color reallyDark: "#1f1f1f"
-    property color dark: "#262626"
-    property color reallyLight: "#e7e7e7"
-    property color light: "#e0e0e0"
+    readonly property color bgColor: "#0f1218"
+    readonly property color surfaceColor: "#171c26"
+    readonly property color surfaceBorder: "#252c3b"
+    readonly property color btnColor: "#1d2330"
+    readonly property color btnHoverColor: "#252d3d"
+    readonly property color btnPressedColor: "#171c27"
+    readonly property color clearBtnColor: "#262e3e"
+    readonly property color clearHoverColor: "#303a4e"
+    readonly property color clearPressedColor: "#202735"
+    readonly property color opBtnColor: "#1b334b"
+    readonly property color opHoverColor: "#234260"
+    readonly property color opPressedColor: "#172b3f"
+    readonly property color opTextColor: "#6ec1f5"
+    readonly property color eqBtnColor: "#e08e26"
+    readonly property color eqHoverColor: "#eb9b34"
+    readonly property color eqPressedColor: "#c97b18"
+    readonly property color textColor: "#f3f6fb"
+    readonly property color dangerTextColor: "#f87171"
 
-    GridLayout {
-        id: grid
-        columns: width < 400 ? 1 : 2
-        rowSpacing: 0
-        columnSpacing: 0
+    color: bgColor
+
+    component CalcButton: Button {
+        id: btn
+        property string kind: "digit"
+        property int fontSize: 22
+
+        implicitWidth: 0
+        implicitHeight: 0
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: 1
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        hoverEnabled: true
+        focusPolicy: Qt.NoFocus
+
+        scale: btn.down ? 0.96 : 1.0
+        Behavior on scale {
+            NumberAnimation { duration: 85; easing.type: Easing.OutCubic }
+        }
+
+        background: Rectangle {
+            radius: 14
+            border.width: (btn.kind === "digit" || btn.kind === "clear") ? 1 : 0
+            border.color: window.surfaceBorder
+            color: {
+                if (btn.kind === "eq") {
+                    return btn.down ? window.eqPressedColor
+                         : (btn.hovered ? window.eqHoverColor : window.eqBtnColor)
+                }
+                if (btn.kind === "op") {
+                    return btn.down ? window.opPressedColor
+                         : (btn.hovered ? window.opHoverColor : window.opBtnColor)
+                }
+                if (btn.kind === "clear") {
+                    return btn.down ? window.clearPressedColor
+                         : (btn.hovered ? window.clearHoverColor : window.clearBtnColor)
+                }
+                return btn.down ? window.btnPressedColor
+                     : (btn.hovered ? window.btnHoverColor : window.btnColor)
+            }
+            Behavior on color { ColorAnimation { duration: 120 } }
+        }
+
+        contentItem: Text {
+            text: btn.text
+            font.pixelSize: btn.fontSize
+            font.weight: (btn.kind === "op" || btn.kind === "eq") ? Font.DemiBold : Font.Medium
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: {
+                if (btn.kind === "eq") return "#ffffff"
+                if (btn.kind === "op") return window.opTextColor
+                if (btn.kind === "clear") return window.dangerTextColor
+                return window.textColor
+            }
+        }
+    }
+
+    Item {
         anchors.fill: parent
+        focus: true
 
-        Rectangle {
-            id: rectangle1
-            color: window.lightMode ? window.reallyLight : window.reallyDark
-            Layout.fillHeight: true
-            Layout.fillWidth: true
+        Keys.onPressed: function(event) {
+            if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9) {
+                _calculator.appendInput(String.fromCharCode(event.key))
+            } else if (event.key === Qt.Key_Plus) {
+                _calculator.setOperator("+")
+            } else if (event.key === Qt.Key_Minus) {
+                _calculator.setOperator("-")
+            } else if (event.key === Qt.Key_Asterisk) {
+                _calculator.setOperator("*")
+            } else if (event.key === Qt.Key_Slash) {
+                _calculator.setOperator("/")
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Equal) {
+                _calculator.calculate()
+            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Delete) {
+                _calculator.clearAll()
+            } else {
+                return
+            }
+            event.accepted = true
+        }
 
-            ColumnLayout {
-                anchors.fill: parent
-                Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 16
+            spacing: 14
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 112
+                radius: 18
+                color: window.surfaceColor
+                border.width: 1
+                border.color: window.surfaceBorder
 
                 Label {
-                    id: text1
-                    color: window.lightMode ? window.dark : window.light
-                    font.pixelSize: 120
-                    fontSizeMode: Text.Fit
-                    text: qsTr("Hello World")
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: 16
-                    horizontalAlignment: Text.AlignHCenter
+                    anchors.fill: parent
+                    anchors.margins: 18
+                    text: _calculator.displayText
+                    color: window.textColor
+                    font.pixelSize: 42
+                    font.weight: Font.DemiBold
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 20
+                    horizontalAlignment: Text.AlignRight
                     verticalAlignment: Text.AlignVCenter
                 }
             }
-        }
 
-        Rectangle {
-            id: rectangle2
-            color: window.lightMode ? window.light : window.dark
-            Layout.fillHeight: true
-            Layout.fillWidth: true
+            GridLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                columns: 4
+                rowSpacing: 10
+                columnSpacing: 10
+                uniformCellWidths: true
+                uniformCellHeights: true
 
-            ColumnLayout {
-                anchors.fill: parent
-                Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+                CalcButton { text: "7"; onClicked: _calculator.appendInput("7") }
+                CalcButton { text: "8"; onClicked: _calculator.appendInput("8") }
+                CalcButton { text: "9"; onClicked: _calculator.appendInput("9") }
+                CalcButton { text: "÷"; kind: "op"; fontSize: 24; onClicked: _calculator.setOperator("/") }
 
-                Button {
-                    id: button1
-                    text: window.lightMode ? qsTr("\u263D  Dark mode")
-                                           : qsTr("\u263C  Light mode")
-                    Layout.bottomMargin: 16
-                    Layout.alignment: Qt.AlignHCenter | Qt.AlignBottom
+                CalcButton { text: "4"; onClicked: _calculator.appendInput("4") }
+                CalcButton { text: "5"; onClicked: _calculator.appendInput("5") }
+                CalcButton { text: "6"; onClicked: _calculator.appendInput("6") }
+                CalcButton { text: "×"; kind: "op"; fontSize: 24; onClicked: _calculator.setOperator("*") }
 
-                    contentItem: Text {
-                        text: button1.text
-                        color: window.lightMode ? window.light : window.dark
-                        font: button1.font
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
+                CalcButton { text: "1"; onClicked: _calculator.appendInput("1") }
+                CalcButton { text: "2"; onClicked: _calculator.appendInput("2") }
+                CalcButton { text: "3"; onClicked: _calculator.appendInput("3") }
+                CalcButton { text: "−"; kind: "op"; fontSize: 24; onClicked: _calculator.setOperator("-") }
 
-                    background: Rectangle {
-                        implicitWidth: 120
-                        implicitHeight: 36
-                        radius: 8
-                        color: window.lightMode ? window.dark : window.light
-                    }
-
-                    onClicked: window.lightMode = !window.lightMode
-                }
+                CalcButton { text: "C"; kind: "clear"; fontSize: 20; onClicked: _calculator.clearAll() }
+                CalcButton { text: "0"; onClicked: _calculator.appendInput("0") }
+                CalcButton { text: "="; kind: "eq"; fontSize: 24; onClicked: _calculator.calculate() }
+                CalcButton { text: "+"; kind: "op"; fontSize: 24; onClicked: _calculator.setOperator("+") }
             }
         }
     }
